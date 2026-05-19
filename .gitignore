@@ -1,0 +1,35 @@
+# Bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Logs
+*.log
+
+# Virtualenv
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Config (may contain API keys)
+config.yaml
+
+# Audit reports (generated)
+security_audit_*.json
+
+# Temp files
+_write_*.py
+_test_*.py
+
+# Distribution
+dist/
+build/
+*.egg-info/

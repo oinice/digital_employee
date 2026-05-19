@@ -1,0 +1,71 @@
+# DigitalEmployee Monitoring Targets
+# =====================================
+
+targets:
+  # --- HTTP Health Checks ---
+  - id: "api-health"
+    name: "DigitalEmployee API"
+    type: http
+    endpoint: "http://localhost:8000/api/v1/health"
+    method: GET
+    expected_status: 200
+    threshold_ms: 2000
+    interval_seconds: 60
+    enabled: true
+
+  - id: "example-web"
+    name: "Example Web App"
+    type: http
+    endpoint: "https://example.com"
+    method: GET
+    expected_status: 200
+    threshold_ms: 5000
+    body_regex: "Example Domain"
+    interval_seconds: 300
+    enabled: false
+
+  # --- TCP Connectivity ---
+  - id: "db-port"
+    name: "Database Port"
+    type: tcp
+    endpoint: "localhost:5432"
+    interval_seconds: 30
+    enabled: false
+
+  - id: "redis-port"
+    name: "Redis Port"
+    type: tcp
+    endpoint: "localhost:6379"
+    interval_seconds: 30
+    enabled: false
+
+  # --- SSL Certificate ---
+  - id: "ssl-example"
+    name: "SSL Certificate Check"
+    type: ssl
+    endpoint: "example.com:443"
+    warn_days: 30
+    critical_days: 7
+    interval_seconds: 86400
+    enabled: false
+
+  # --- System Resources ---
+  - id: "system-local"
+    name: "Local System Resources"
+    type: system
+    endpoint: ""
+    disk_threshold_pct: 90
+    memory_threshold_pct: 90
+    cpu_threshold_pct: 95
+    interval_seconds: 120
+    enabled: true
+
+  # --- Docker Containers ---
+  - id: "docker-containers"
+    name: "Docker Containers"
+    type: docker
+    endpoint: ""
+    containers:
+      - "digital_employee_sandbox"
+    interval_seconds: 60
+    enabled: false

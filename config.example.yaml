@@ -1,0 +1,91 @@
+# DigitalEmployee Configuration
+# ================================
+
+# --- Environment Backend ---
+# Options: local, docker, ssh
+environment:
+  backend: local
+
+  # Docker backend settings
+  docker:
+    image: "python:3.12-slim"
+    container_name: "digital_employee_sandbox"
+    auto_remove: false
+
+  # SSH backend settings
+  ssh:
+    host: "localhost"
+    port: 22
+    username: "deployer"
+    key_path: "~/.ssh/id_rsa"
+
+# --- LLM Model Configuration ---
+model:
+  provider: anthropic          # see presets below
+  model_name: claude-sonnet-4-6
+  api_key_env: ANTHROPIC_API_KEY  # env var to read the API key from
+  api_key: null                # or set the key directly (env var is safer)
+  base_url: null               # custom endpoint (auto-set for presets below)
+  max_tokens: 4096
+  temperature: 0.7
+  fallback_model: claude-haiku-4-5
+
+  # === Provider Presets ===
+  # Each preset auto-configures base_url. Set provider + api_key_env accordingly.
+  #
+  # anthropic        → ANTHROPIC_API_KEY          (native SDK)
+  # openai           → OPENAI_API_KEY             (native SDK)
+  # deepseek         → DEEPSEEK_API_KEY           https://api.deepseek.com
+  # gemini           → GEMINI_API_KEY             https://generativelanguage.googleapis.com/v1beta/openai/
+  # groq             → GROQ_API_KEY               https://api.groq.com/openai/v1
+  # together         → TOGETHER_API_KEY           https://api.together.xyz/v1
+  # ollama           → (none)                     http://localhost:11434/v1
+  # vllm             → (none)                     http://localhost:8000/v1
+  # dashscope        → DASHSCOPE_API_KEY          https://dashscope.aliyuncs.com/compatible-mode/v1
+  # zhipu            → ZHIPU_API_KEY              https://open.bigmodel.cn/api/paas/v4
+  # moonshot         → MOONSHOT_API_KEY           https://api.moonshot.cn/v1
+  # baichuan         → BAICHUAN_API_KEY           https://api.baichuan-ai.com/v1
+  # minimax          → MINIMAX_API_KEY            https://api.minimax.chat/v1
+  # lingyiwanwu      → LINGYIWANWU_API_KEY        https://api.lingyiwanwu.com/v1
+  # openai_compatible→ any                        set base_url + api_key_env manually
+
+# --- Agent Budget ---
+budget:
+  max_iterations: 90          # 父智能体上限
+  child_max_iterations: 50    # 子智能体上限
+  max_tool_workers: 8         # 最大并行 worker 数
+
+# --- Memory System ---
+memory:
+  base_dir: "~/.digital_employee/memories"
+  auto_inject_limit: 10       # 每次会话注入的相关记忆条数上限
+  auto_save_experiences: true # 是否自动从任务中提取经验
+
+# --- Security: Self-Healing ---
+security:
+  self_healing:
+    enabled: true              # 自我攻击开关
+    interval_minutes: 60       # 攻击频率（分钟）
+    auto_apply_fixes: false    # 默认值，运行时会询问用户选择
+    max_healing_rounds: 3     # 每轮修复循环的最大迭代次数
+    git_auto_commit: false     # 是否自动创建 git commit
+    attack_templates:
+      - command_injection
+      - path_traversal
+      - ssrf
+      - env_var_leak
+      - race_condition
+      - resource_exhaustion
+
+  # Static defenses
+  static_defense:
+    smart_approval: true       # 智能命令审批
+    ssrf_block: true           # SSRF 内网 IP 拦截
+    key_isolation: true        # 子进程密钥隔离
+    docker_auto_approve: true  # 容器环境自动放行
+
+# --- Logging ---
+logging:
+  level: INFO
+  file: "digital_employee.log"
+  format: "%(asctime)s [%(levelname)s] %(name)s: %(message)s"

@@ -1,0 +1,98 @@
+# DigitalEmployee Alert Rules
+# ================================
+
+alert_rules:
+  # --- P0: Critical — requires immediate page / notification ---
+  - severity: P0
+    name: "Service Down"
+    description: "A critical service is unreachable"
+    action: "immediate_page"
+    notify_channels:
+      - "webhook"
+    auto_recovery:
+      enabled: true
+      max_retries: 3
+      command: "docker restart {{service_name}}"
+
+  - severity: P0
+    name: "Disk Full"
+    description: "Disk usage exceeds critical threshold"
+    action: "immediate_page"
+    notify_channels:
+      - "webhook"
+    auto_recovery:
+      enabled: false
+
+  - severity: P0
+    name: "Database Connection Failed"
+    description: "Cannot connect to the database"
+    action: "immediate_page"
+    notify_channels:
+      - "webhook"
+
+  # --- P1: High — create ticket + investigate ---
+  - severity: P1
+    name: "High Response Time"
+    description: "Service response time exceeds threshold"
+    action: "ticket_and_investigate"
+    notify_channels:
+      - "webhook"
+    auto_recovery:
+      enabled: false
+
+  - severity: P1
+    name: "SSL Certificate Expiring"
+    description: "SSL certificate expires within warning period"
+    action: "ticket_and_investigate"
+    notify_channels:
+      - "webhook"
+
+  - severity: P1
+    name: "High Memory Usage"
+    description: "Memory usage exceeds warning threshold"
+    action: "ticket_and_investigate"
+    notify_channels:
+      - "webhook"
+
+  - severity: P1
+    name: "Container Stopped"
+    description: "A monitored Docker container is not running"
+    action: "ticket_and_investigate"
+    notify_channels:
+      - "webhook"
+    auto_recovery:
+      enabled: true
+      max_retries: 2
+      command: "docker start {{container_name}}"
+
+  # --- P2: Medium — log and review during next cycle ---
+  - severity: P2
+    name: "Elevated Error Rate"
+    description: "Error rate is above normal baseline"
+    action: "log_and_review"
+    notify_channels:
+      - "log"
+
+  - severity: P2
+    name: "Slow Query Detected"
+    description: "A database query exceeds time threshold"
+    action: "log_and_review"
+    notify_channels:
+      - "log"
+
+  - severity: P2
+    name: "Config Drift Detected"
+    description: "Configuration has diverged from expected state"
+    action: "log_and_review"
+    notify_channels:
+      - "log"
+
+# --- Notification Channels ---
+notifications:
+  webhook:
+    url: ""  # Set your webhook URL
+    method: POST
+    headers:
+      Content-Type: "application/json"
+  log:
+    path: "alerts.log"

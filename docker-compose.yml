@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+  # --- FastAPI REST API ---
+  api:
+    build: .
+    container_name: digital_employee_api
+    ports:
+      - "8000:8000"
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - DASHSCOPE_API_KEY=${DASHSCOPE_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./config:/app/config:ro
+      - digital_employee_memories:/root/.digital_employee/memories
+    command: python main.py api --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # --- Background Worker (optional) ---
+  worker:
+    build: .
+    container_name: digital_employee_worker
+    environment:
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./config:/app/config:ro
+      - digital_employee_memories:/root/.digital_employee/memories
+    command: python -c "
+import time
+from digital_employee.scheduler import (
+    CronScheduler,
+    create_security_scan_job,
+    create_health_check_job,
+    create_log_scan_job,
+)
+scheduler = CronScheduler()
+scheduler.add_job('health-check', create_health_check_job(), 'interval', minutes=5)
+scheduler.add_job('security-scan', create_security_scan_job(), 'interval', minutes=360)
+scheduler.add_job('log-scan', create_log_scan_job('/app'), 'interval', minutes=30)
+scheduler.start()
+print('Worker started with scheduled jobs')
+try:
+    while True:
+        time.sleep(1)
+except KeyboardInterrupt:
+    scheduler.stop()
+"
+    restart: unless-stopped
+
+volumes:
+  digital_employee_memories:
